@@ -77,7 +77,9 @@ async function ensureInitialized(): Promise<void> {
       if (!state.pglite) {
         const dataDir =
           process.env.PGLITE_DATA_DIR ||
-          path.join(process.cwd(), ".data", "pglite");
+          (process.env.VERCEL
+            ? "/tmp/scraplink-pglite"
+            : path.join(process.cwd(), ".data", "pglite"));
         fs.mkdirSync(dataDir, { recursive: true });
         state.pglite = new PGlite(dataDir);
         await state.pglite.waitReady;
