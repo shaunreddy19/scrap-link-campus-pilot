@@ -57,6 +57,9 @@ export interface SessionUser {
   department: string | null;
   buyerProfileId: string | null;
   isDemo: boolean;
+  aiSegregationAccess?: boolean;
+  serviceLocationId?: string | null;
+  serviceLocationName?: string | null;
 }
 
 export interface CampusLocationDTO {

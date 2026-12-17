@@ -69,9 +69,14 @@ export async function getSessionUserById(userId: string): Promise<SessionUser | 
     service_area: string;
     department: string | null;
     buyer_profile_id: string | null;
+    ai_segregation_access: boolean;
+    service_location_id: string | null;
+    service_location_name: string | null;
   }>(
     `SELECT
        u.id, u.email, u.full_name, u.phone, u.is_demo,
+       u.ai_segregation_access, u.service_location_id,
+       sl.name AS service_location_name,
        m.role, m.campus_id, m.department,
        c.name AS campus_name, c.service_area,
        bp.id AS buyer_profile_id
@@ -79,6 +84,7 @@ export async function getSessionUserById(userId: string): Promise<SessionUser | 
      JOIN campus_memberships m ON m.user_id = u.id
      JOIN campuses c ON c.id = m.campus_id
      LEFT JOIN buyer_profiles bp ON bp.user_id = u.id
+     LEFT JOIN campus_locations sl ON sl.id = u.service_location_id
      WHERE u.id = $1
      LIMIT 1`,
     [userId]
@@ -99,6 +105,9 @@ export async function getSessionUserById(userId: string): Promise<SessionUser | 
     department: row.department,
     buyerProfileId: row.buyer_profile_id,
     isDemo: row.is_demo,
+    aiSegregationAccess: Boolean(row.ai_segregation_access || row.role === "operator"),
+    serviceLocationId: row.service_location_id,
+    serviceLocationName: row.service_location_name,
   };
 }
 
@@ -175,6 +184,27 @@ export async function requireRole(
         403,
         "FORBIDDEN",
         `Access denied for role '${user.role}'. Required: ${allowedRoles.join(", ")}.`
+      ),
+    };
+  }
+  return { user };
+}
+
+export async function requireAiSegregationAccess(
+  request?: Request
+): Promise<{ user: SessionUser } | { response: NextResponse<ApiErrorResponse> }> {
+  const user = await getCurrentSessionUser(request);
+  if (!user) {
+    return {
+      response: apiError(401, "UNAUTHORIZED", "Authentication required. Please sign in."),
+    };
+  }
+  if (user.role !== "operator" && !user.aiSegregationAccess) {
+    return {
+      response: apiError(
+        403,
+        "FORBIDDEN",
+        "AI Segregation is restricted to campus admins and individually authorised staff."
       ),
     };
   }

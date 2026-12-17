@@ -69,6 +69,8 @@ async function ensureInitialized(): Promise<void> {
       await state.pgPool.query(organicsSql);
       const fiveBuyersSql = getSqlFile("supabase/migrations/008_five_buyers_all_streams.sql");
       await state.pgPool.query(fiveBuyersSql);
+      const residentCalSql = getSqlFile("supabase/migrations/009_resident_calendar_otp_ai_access.sql");
+      await state.pgPool.query(residentCalSql);
       await syncDemoPasswordHash(async (sql, params) => {
         const res = await state.pgPool!.query(sql, params);
         return { rows: res.rows, rowCount: res.rowCount ?? 0 };
@@ -105,6 +107,8 @@ async function ensureInitialized(): Promise<void> {
       await state.pglite.exec(organicsSql);
       const fiveBuyersSql = getSqlFile("supabase/migrations/008_five_buyers_all_streams.sql");
       await state.pglite.exec(fiveBuyersSql);
+      const residentCalSql = getSqlFile("supabase/migrations/009_resident_calendar_otp_ai_access.sql");
+      await state.pglite.exec(residentCalSql);
       await syncDemoPasswordHash(async (sql, params) => {
         const res = await state.pglite!.query(sql, params);
         return { rows: res.rows as QueryResultRow[], rowCount: res.affectedRows ?? res.rows.length };

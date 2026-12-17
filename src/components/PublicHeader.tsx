@@ -7,8 +7,12 @@ import { ScrapLinkLogo } from "./ScrapLinkLogo";
 
 export function PublicHeader({
   rightAction,
+  showAiSegregation,
+  showWallet,
 }: {
   rightAction?: React.ReactNode;
+  showAiSegregation?: boolean;
+  showWallet?: boolean;
 }) {
   const pathname = usePathname();
 
@@ -21,30 +25,48 @@ export function PublicHeader({
 
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200 bg-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <Link href="/" className="focus-visible:rounded-md">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <Link href="/" className="shrink-0 focus-visible:rounded-md">
           <ScrapLinkLogo size={32} />
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-          <Link href="/#how-it-works" className={navLinkClass(false)}>
-            How It Works
+          <Link href="/" className={navLinkClass(pathname === "/")}>
+            Service Dashboard
           </Link>
-          <Link href="/#for-institutions" className={navLinkClass(false)}>
-            For Institutions
+          <Link href="/about" className={navLinkClass(pathname === "/about")}>
+            About
           </Link>
           <Link href="/roadmap" className={navLinkClass(pathname === "/roadmap")}>
             Bioenergy Roadmap
           </Link>
+          {showWallet && (
+            <Link href="/requester?tab=wallet" className={navLinkClass(false)}>
+              Wallet
+            </Link>
+          )}
+          {showAiSegregation && (
+            <Link href="/ai-segregation" className={navLinkClass(pathname === "/ai-segregation")}>
+              AI Segregation
+            </Link>
+          )}
         </nav>
 
         <div className="flex items-center gap-2">
           <Link
-            href="/roadmap"
-            className="rounded-md px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 md:hidden"
+            href="/about"
+            className="rounded-md px-2 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-100 md:hidden"
           >
-            Roadmap
+            About
           </Link>
+          {showWallet && (
+            <Link
+              href="/requester?tab=wallet"
+              className="rounded-md px-2 py-1.5 text-xs font-medium text-teal-800 hover:bg-[#ECFDF5] md:hidden"
+            >
+              Wallet
+            </Link>
+          )}
           {rightAction ?? (
             <Link
               href="/#sign-in"

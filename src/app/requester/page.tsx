@@ -55,12 +55,14 @@ function RequesterContent() {
   const searchParams = useSearchParams();
   const urlTab = searchParams.get("tab");
   const urlView = searchParams.get("view");
-  const [tab, setTab] = useState<"pickups" | "ledger">(urlTab === "ledger" ? "ledger" : "pickups");
+  const [tab, setTab] = useState<"pickups" | "wallet">(
+    urlTab === "wallet" || urlTab === "ledger" ? "wallet" : "pickups"
+  );
   const [showForm, setShowForm] = useState(urlView === "new");
 
   useEffect(() => {
-    if (urlTab === "ledger") {
-      setTab("ledger");
+    if (urlTab === "wallet" || urlTab === "ledger") {
+      setTab("wallet");
       setShowForm(false);
     } else {
       setTab("pickups");
@@ -70,8 +72,13 @@ function RequesterContent() {
 
   const [locations, setLocations] = useState<CampusLocationDTO[]>([]);
   const [pickups, setPickups] = useState<PickupDTO[]>([]);
-  const [ledger, setLedger] = useState<LedgerEntryDTO[]>([]);
+  const [ledger, setLedger] = useState<Array<LedgerEntryDTO & { pickupId?: string | null }>>([]);
   const [ledgerSummary, setLedgerSummary] = useState({ totalPendingPaise: 0, totalSettledPaise: 0, totalPaise: 0 });
+  const [payoutInfo, setPayoutInfo] = useState<{
+    configured: boolean;
+    mode: string;
+    requiredSetup: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -96,8 +103,9 @@ function RequesterContent() {
       apiFetch<{ locations: CampusLocationDTO[] }>("/api/campus/locations"),
       apiFetch<{ pickups: PickupDTO[] }>("/api/pickups"),
       apiFetch<{
-        entries: LedgerEntryDTO[];
+        entries: Array<LedgerEntryDTO & { pickupId?: string | null }>;
         summary: { totalPendingPaise: number; totalSettledPaise: number; totalPaise: number };
+        payoutIntegration?: { configured: boolean; mode: string; requiredSetup: string };
       }>("/api/ledger"),
     ]);
 
@@ -113,6 +121,7 @@ function RequesterContent() {
       if (ledRes.ok && ledRes.data) {
         setLedger(ledRes.data.entries);
         setLedgerSummary(ledRes.data.summary);
+        if (ledRes.data.payoutIntegration) setPayoutInfo(ledRes.data.payoutIntegration);
       }
     }
     setLoading(false);
@@ -186,15 +195,15 @@ function RequesterContent() {
           </button>
           <button
             type="button"
-            onClick={() => setTab("ledger")}
-            className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold ${
-              tab === "ledger"
-                ? "bg-emerald-800 text-white"
-                : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+            onClick={() => setTab("wallet")}
+            className={`inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm font-medium ${
+              tab === "wallet"
+                ? "bg-teal-700 text-white"
+                : "border border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
             }`}
           >
             <Coins className="h-4 w-4" />
-            Recovery Credits ({formatINR(ledgerSummary.totalPaise)})
+            Wallet ({formatINR(ledgerSummary.totalPaise)})
           </button>
         </div>
 
@@ -479,36 +488,67 @@ function RequesterContent() {
         )
       ) : (
         <div className="space-y-4">
+          {/* Demo Credits / Payout Setup Banner */}
+          <div className="rounded-lg border border-orange-200 bg-[#FFF7ED] p-4 text-xs text-orange-950">
+            <p className="font-semibold">
+              {payoutInfo?.configured
+                ? "Live Payout Integration Active"
+                : "Demo Credits Mode — Payout Gateway Not Configured"}
+            </p>
+            <p className="mt-1 text-orange-900">
+              {payoutInfo?.requiredSetup ||
+                "No live payout provider is configured. Credits shown are demo ledger credits linked to your scrap and e-waste pickups. Configure an approved payout gateway (e.g., RazorpayX or Cashfree Payouts) before transferring actual money."}
+            </p>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-semibold uppercase text-slate-500">Total Recovery Credits</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-900">{formatINR(ledgerSummary.totalPaise)}</p>
+            <div className="rounded-lg border border-stone-200 bg-white p-4">
+              <p className="text-xs font-semibold uppercase text-stone-500">Wallet Balance (Demo Credits)</p>
+              <p className="mt-1 text-2xl font-semibold text-teal-800 tabular-nums">{formatINR(ledgerSummary.totalPaise)}</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-semibold uppercase text-slate-500">Pending Settlement</p>
-              <p className="mt-1 text-2xl font-bold text-amber-800">{formatINR(ledgerSummary.totalPendingPaise)}</p>
+            <div className="rounded-lg border border-stone-200 bg-white p-4">
+              <p className="text-xs font-semibold uppercase text-stone-500">Pending Payout</p>
+              <p className="mt-1 text-2xl font-semibold text-orange-800 tabular-nums">{formatINR(ledgerSummary.totalPendingPaise)}</p>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-              <p className="text-xs font-semibold uppercase text-slate-500">Settled Credits</p>
-              <p className="mt-1 text-2xl font-bold text-emerald-800">{formatINR(ledgerSummary.totalSettledPaise)}</p>
+            <div className="rounded-lg border border-stone-200 bg-white p-4">
+              <p className="text-xs font-semibold uppercase text-stone-500">Paid / Settled Credits</p>
+              <p className="mt-1 text-2xl font-semibold text-emerald-800 tabular-nums">{formatINR(ledgerSummary.totalSettledPaise)}</p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
+          <div className="rounded-lg border border-stone-200 bg-white">
+            <div className="border-b border-stone-200 px-4 py-3">
+              <h2 className="text-sm font-semibold text-stone-900">Credit &amp; Transaction History</h2>
+            </div>
             {ledger.length === 0 ? (
-              <div className="p-8 text-center text-sm text-slate-600">
-                No recovery credits recorded yet. Credits appear once your collected waste is sold and handed over.
+              <div className="p-8 text-center text-sm text-stone-600">
+                No recovery credits recorded yet. Eligible scrap and e-waste credits appear here once collected and verified.
               </div>
             ) : (
-              <div className="divide-y divide-slate-100">
+              <div className="divide-y divide-stone-100">
                 {ledger.map((entry) => (
                   <div key={entry.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3.5">
                     <div>
-                      <p className="text-sm font-semibold text-slate-900">{entry.description}</p>
-                      <p className="text-xs text-slate-500">{formatIST(entry.createdAt)}</p>
+                      <p className="text-sm font-medium text-stone-900">{entry.description}</p>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-stone-500">
+                        <span>{formatIST(entry.createdAt)}</span>
+                        {entry.pickupId && (
+                          <Link
+                            href={`/requester/pickups/${entry.pickupId}`}
+                            className="font-medium text-teal-800 underline"
+                          >
+                            View Pickup ({entry.pickupId})
+                          </Link>
+                        )}
+                        {entry.transactionId && (
+                          <span className="font-mono text-[11px] text-stone-600">
+                            Txn: {entry.transactionId}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="text-sm font-bold text-emerald-900">
+                      <span className="text-sm font-semibold text-teal-900 tabular-nums">
                         +{formatINR(entry.amountPaise)}
                       </span>
                       <StatusBadge status={entry.status} />

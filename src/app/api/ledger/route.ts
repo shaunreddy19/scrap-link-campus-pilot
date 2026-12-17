@@ -30,6 +30,7 @@ export async function GET(request: Request) {
     user_id: string;
     user_name: string;
     transaction_id: string | null;
+    pickup_id: string | null;
     entry_type: string;
     amount_paise: number;
     description: string;
@@ -44,6 +45,8 @@ export async function GET(request: Request) {
     .filter((r) => r.status === "settled")
     .reduce((sum, r) => sum + r.amount_paise, 0);
 
+  const payoutProviderConfigured = Boolean(process.env.PAYOUT_PROVIDER_API_KEY);
+
   return NextResponse.json({
     entries: rows.map((r) => ({
       id: r.id,
@@ -51,6 +54,7 @@ export async function GET(request: Request) {
       userId: r.user_id,
       userName: r.user_name,
       transactionId: r.transaction_id,
+      pickupId: r.pickup_id,
       entryType: r.entry_type,
       amountPaise: r.amount_paise,
       description: r.description,
@@ -61,6 +65,13 @@ export async function GET(request: Request) {
       totalPendingPaise,
       totalSettledPaise,
       totalPaise: totalPendingPaise + totalSettledPaise,
+    },
+    payoutIntegration: {
+      configured: payoutProviderConfigured,
+      mode: payoutProviderConfigured ? "live_payouts" : "demo_credits",
+      providerName: payoutProviderConfigured ? (process.env.PAYOUT_PROVIDER_NAME || "Configured Payout Gateway") : null,
+      requiredSetup:
+        "No live payout provider is configured. Credits shown are demo ledger credits. To transfer actual INR to resident UPI/bank accounts, configure PAYOUT_PROVIDER_API_KEY, PAYOUT_PROVIDER_SECRET, and webhook signing for an approved payout gateway (e.g., RazorpayX or Cashfree Payouts).",
     },
   });
 }

@@ -81,6 +81,13 @@ const ROLE_NAV: Record<Role, NavItem[]> = {
       icon: <ClipboardCheck className="h-4 w-4" />,
     },
     {
+      label: "AI Segregation",
+      shortLabel: "AI Seg.",
+      href: "/ai-segregation",
+      matchPath: "/ai-segregation",
+      icon: <Cpu className="h-4 w-4" />,
+    },
+    {
       label: "Batches",
       shortLabel: "Batches",
       href: "/operator?tab=recovery",
@@ -141,6 +148,13 @@ const ROLE_NAV: Record<Role, NavItem[]> = {
   ],
   requester: [
     {
+      label: "Service Home",
+      shortLabel: "Home",
+      href: "/",
+      matchPath: "/",
+      icon: <LayoutDashboard className="h-4 w-4" />,
+    },
+    {
       label: "Request Pickup",
       shortLabel: "Request",
       href: "/requester?view=new",
@@ -157,15 +171,22 @@ const ROLE_NAV: Record<Role, NavItem[]> = {
       icon: <ClipboardList className="h-4 w-4" />,
     },
     {
-      label: "Credits",
-      shortLabel: "Credits",
-      href: "/requester?tab=ledger",
+      label: "Wallet",
+      shortLabel: "Wallet",
+      href: "/requester?tab=wallet",
       matchPath: "/requester",
-      matchParam: { key: "tab", value: "ledger" },
+      matchParam: { key: "tab", value: "wallet" },
       icon: <Coins className="h-4 w-4" />,
     },
   ],
   sorting_staff: [
+    {
+      label: "AI Segregation",
+      shortLabel: "AI Seg.",
+      href: "/ai-segregation",
+      matchPath: "/ai-segregation",
+      icon: <Cpu className="h-4 w-4" />,
+    },
     {
       label: "Ready to Verify",
       shortLabel: "Ready",
@@ -237,6 +258,7 @@ const ROLE_LABELS: Record<Role, string> = {
 
 export function AppShell({
   allowedRoles,
+  allowAiSegregationAccess = false,
   title,
   subtitle,
   mobileFirst = false,
@@ -244,6 +266,7 @@ export function AppShell({
   children,
 }: {
   allowedRoles: Role[];
+  allowAiSegregationAccess?: boolean;
   title: string;
   subtitle?: string;
   mobileFirst?: boolean;
@@ -335,7 +358,11 @@ export function AppShell({
     );
   }
 
-  if (!allowedRoles.includes(user.role)) {
+  const hasAccess =
+    allowedRoles.includes(user.role) ||
+    (allowAiSegregationAccess && Boolean(user.aiSegregationAccess));
+
+  if (!hasAccess) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8F7F4] p-4">
         <div className="w-full max-w-lg rounded-lg border border-rose-200 bg-white p-6">
