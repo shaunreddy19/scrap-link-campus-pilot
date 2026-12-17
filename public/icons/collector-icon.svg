@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0F766E"/>
+  <g transform="translate(88 88) scale(7)">
+    <!-- Teal sorting tray -->
+    <path d="M8 22L12 36H36L40 22H8Z" fill="#CCFBF1" stroke="#FFFFFF" stroke-width="2.2" stroke-linejoin="round"/>
+    <path d="M12 36L14 40H34L36 36" fill="#99F6E4" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/>
+    <!-- Mint diamond -->
+    <polygon points="18,8 24,14 18,20 12,14" fill="#6EE7B7" stroke="#065F46" stroke-width="1.6" stroke-linejoin="round"/>
+    <!-- Apricot hexagon -->
+    <polygon points="31,7 36.5,10.2 36.5,16.5 31,19.7 25.5,16.5 25.5,10.2" fill="#FDBA74" stroke="#9A3412" stroke-width="1.6" stroke-linejoin="round"/>
+  </g>
+</svg>

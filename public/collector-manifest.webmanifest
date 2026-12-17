@@ -1,0 +1,38 @@
+{
+  "id": "/collector",
+  "name": "SCRAP-LINK Collector",
+  "short_name": "SCRAP-LINK Collector",
+  "description": "Mobile field app for SCRAP-LINK waste collectors: Today's Jobs, Active Trip, and Collection History.",
+  "start_url": "/collector",
+  "scope": "/collector",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F8F7F4",
+  "theme_color": "#0F766E",
+  "icons": [
+    {
+      "src": "/icons/collector-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/collector-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/collector-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/collector-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

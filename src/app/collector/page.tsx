@@ -13,8 +13,10 @@ import {
   Navigation,
   RefreshCw,
   Truck,
+  WifiOff,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { CollectorInstallPrompt } from "@/components/CollectorInstallPrompt";
 import { StatusBadge } from "@/components/StatusBadge";
 import { apiFetch } from "@/lib/api-client";
 import {
@@ -57,12 +59,47 @@ function CollectorContent() {
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
-  // Per-job inline forms
+  // Per-job inline forms (persisted in sessionStorage so network drops never lose entries)
   const [activeMode, setActiveMode] = useState<Record<string, "collect" | "fail" | null>>({});
   const [weightInputs, setWeightInputs] = useState<Record<string, string>>({});
+  const [collectNotes, setCollectNotes] = useState<Record<string, string>>({});
   const [failReasons, setFailReasons] = useState<Record<string, string>>({});
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [isOffline, setIsOffline] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setIsOffline(!navigator.onLine);
+    try {
+      const savedW = sessionStorage.getItem("collector_draft_weights");
+      const savedN = sessionStorage.getItem("collector_draft_notes");
+      const savedF = sessionStorage.getItem("collector_draft_fails");
+      if (savedW) setWeightInputs(JSON.parse(savedW));
+      if (savedN) setCollectNotes(JSON.parse(savedN));
+      if (savedF) setFailReasons(JSON.parse(savedF));
+    } catch {
+      // ignore storage errors
+    }
+    const goOffline = () => setIsOffline(true);
+    const goOnline = () => setIsOffline(false);
+    window.addEventListener("offline", goOffline);
+    window.addEventListener("online", goOnline);
+    return () => {
+      window.removeEventListener("offline", goOffline);
+      window.removeEventListener("online", goOnline);
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem("collector_draft_weights", JSON.stringify(weightInputs));
+      sessionStorage.setItem("collector_draft_notes", JSON.stringify(collectNotes));
+      sessionStorage.setItem("collector_draft_fails", JSON.stringify(failReasons));
+    } catch {
+      // ignore storage errors
+    }
+  }, [weightInputs, collectNotes, failReasons]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -143,20 +180,39 @@ function CollectorContent() {
     setFieldErrors({});
     setSuccessMsg(null);
     const weightVal = Number(weightInputs[pickupId]);
+    const noteVal = (collectNotes[pickupId] || "").trim();
     const res = await apiFetch<{ collectedWeightKg: number; earningPaise: number }>(
       `/api/pickups/${pickupId}/collect`,
       {
         method: "POST",
-        body: JSON.stringify({ collectedWeightKg: weightVal }),
+        body: JSON.stringify({
+          collectedWeightKg: weightVal,
+          ...(noteVal ? { notes: noteVal } : {}),
+        }),
       }
     );
     setBusyId(null);
     if (!res.ok || !res.data) {
+      if (res.status === 0) setIsOffline(true);
       setFieldErrors(res.fieldErrors ?? { [pickupId]: res.error || "Invalid weight." });
-      setError(res.error || "Could not record collection.");
+      setError(
+        res.status === 0
+          ? "Connection lost — your entered weight and notes are preserved. Tap Confirm again to retry."
+          : res.error || "Could not record collection."
+      );
       return;
     }
     setActiveMode((m) => ({ ...m, [pickupId]: null }));
+    setWeightInputs((w) => {
+      const next = { ...w };
+      delete next[pickupId];
+      return next;
+    });
+    setCollectNotes((n) => {
+      const next = { ...n };
+      delete next[pickupId];
+      return next;
+    });
     setSuccessMsg(
       `Pickup marked collected (${formatKg(res.data.collectedWeightKg)}). Recorded earning: ${formatINR(res.data.earningPaise)}.`
     );
@@ -189,27 +245,50 @@ function CollectorContent() {
 
   return (
     <div className="space-y-4">
+      {/* Collector PWA Install Prompt ("Add to Home Screen") */}
+      <CollectorInstallPrompt />
+
+      {/* Offline / Network Drop Banner */}
+      {isOffline && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-orange-300 bg-[#FFF7ED] px-4 py-3 text-xs font-medium text-orange-950"
+        >
+          <span className="inline-flex items-center gap-2">
+            <WifiOff className="h-4 w-4 shrink-0 text-orange-700" />
+            Network connection unavailable. Any entered weight or notes are saved—tap Retry once back online.
+          </span>
+          <button
+            type="button"
+            onClick={loadData}
+            className="rounded-md border border-orange-400 bg-white px-2.5 py-1 text-xs font-semibold text-orange-900 hover:bg-orange-100"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
       {/* Mobile Tab Switcher */}
-      <div className="grid grid-cols-2 gap-2 rounded-xl bg-white p-1.5 shadow-sm border border-slate-200">
+      <div className="grid grid-cols-2 gap-2 rounded-lg bg-white p-1.5 border border-stone-200">
         <button
           type="button"
           onClick={() => setTab("today")}
-          className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold ${
-            tab === "today" ? "bg-emerald-800 text-white" : "text-slate-700"
+          className={`flex items-center justify-center gap-2 rounded-md py-2.5 text-sm font-semibold ${
+            tab === "today" ? "bg-teal-700 text-white" : "text-stone-700"
           }`}
         >
           <Truck className="h-4 w-4" />
-          Today&apos;s Jobs ({activeJobs.length})
+          Today&apos;s Jobs ({activeJobs.length + openBroadcastJobs.length})
         </button>
         <button
           type="button"
           onClick={() => setTab("history")}
-          className={`flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold ${
-            tab === "history" ? "bg-emerald-800 text-white" : "text-slate-700"
+          className={`flex items-center justify-center gap-2 rounded-md py-2.5 text-sm font-semibold ${
+            tab === "history" ? "bg-teal-700 text-white" : "text-stone-700"
           }`}
         >
           <Coins className="h-4 w-4" />
-          Earnings ({formatINR(earningsTotal)})
+          History ({pastJobs.length})
         </button>
       </div>
 
@@ -325,10 +404,10 @@ function CollectorContent() {
                       type="button"
                       disabled={busyId === job.id}
                       onClick={() => handleAcceptOrder(job.id)}
-                      className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-800 px-4 py-3.5 text-base font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
+                      className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-3.5 text-base font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
                     >
                       <CheckCircle2 className="h-5 w-5" />
-                      {busyId === job.id ? "Accepting Order…" : "Accept Order"}
+                      {busyId === job.id ? "Accepting Pickup…" : "Accept Pickup"}
                     </button>
                   </div>
                 ))}
@@ -477,11 +556,27 @@ function CollectorContent() {
                           {fieldErrors.collectedWeightKg}
                         </p>
                       )}
+                      <label
+                        htmlFor={`notes-${job.id}`}
+                        className="mt-3 block text-xs font-semibold text-stone-700"
+                      >
+                        Collection Notes (Optional)
+                      </label>
+                      <input
+                        id={`notes-${job.id}`}
+                        type="text"
+                        value={collectNotes[job.id] ?? ""}
+                        onChange={(e) =>
+                          setCollectNotes((n) => ({ ...n, [job.id]: e.target.value }))
+                        }
+                        placeholder="e.g., 2 sealed bags loaded cleanly"
+                        className="mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm"
+                      />
                       <button
                         type="button"
                         disabled={busyId === job.id}
                         onClick={() => handleCollect(job.id)}
-                        className="mt-3 w-full rounded-xl bg-emerald-800 py-3 text-sm font-bold text-white hover:bg-emerald-900 disabled:opacity-60"
+                        className="mt-3 w-full rounded-lg bg-teal-700 py-3 text-sm font-semibold text-white hover:bg-teal-800 disabled:opacity-60"
                       >
                         {busyId === job.id ? "Saving…" : "Confirm Collection & Weight"}
                       </button>
