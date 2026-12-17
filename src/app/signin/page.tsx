@@ -153,7 +153,7 @@ function SignInContent() {
   return (
     <div className="flex min-h-screen flex-col bg-[#F8F7F4] text-stone-900">
       <PublicHeader />
-      <main className="flex flex-1 flex-col items-center justify-center px-4 py-10">
+      <main className="flex flex-1 flex-col items-center px-4 py-8 sm:py-12">
         <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-7 shadow-sm">
         {/* Logo */}
         <div className="flex flex-col items-center text-center">
@@ -307,8 +307,8 @@ function SignInContent() {
           </button>
         </div>
 
-        {/* Demo Mode Phone Directory (collapsible so first screen stays minimal) */}
-        {demoMode && !showPasswordLogin && step === "phone" && (
+        {/* Demo Mode Phone Directory (always accessible & smoothly scrollable) */}
+        {demoMode && !showPasswordLogin && (
           <div className="mt-4 rounded-md border border-stone-200 bg-[#F8F7F4] p-3">
             <button
               type="button"
@@ -324,31 +324,47 @@ function SignInContent() {
             </button>
 
             {showDemoPhones && (
-              <div className="mt-2.5 space-y-1.5">
+              <div className="mt-2.5 max-h-60 space-y-1.5 overflow-y-auto pr-1">
                 {demoAccounts
                   .filter((a) => a.phone)
-                  .map((acc) => (
-                    <button
-                      key={acc.id}
-                      type="button"
-                      onClick={() => {
-                        setPhone(acc.phone || "");
-                        setError(null);
-                      }}
-                      className="flex w-full items-center justify-between rounded-md border border-stone-200 bg-white px-2.5 py-1.5 text-left text-xs hover:border-teal-600 hover:bg-[#ECFDF5]"
-                    >
-                      <div className="min-w-0">
-                        <span className="font-semibold text-stone-900">
-                          {ROLE_LABELS[acc.role] ?? acc.role}
+                  .map((acc) => {
+                    const selected = phone.trim() === (acc.phone || "").trim();
+                    return (
+                      <button
+                        key={acc.id}
+                        type="button"
+                        onClick={() => {
+                          setPhone(acc.phone || "");
+                          setStep("phone");
+                          setOtp("");
+                          setOtpMeta(null);
+                          setError(null);
+                          setShowDemoPhones(false);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-md border px-2.5 py-2 text-left text-xs transition ${
+                          selected
+                            ? "border-teal-700 bg-[#ECFDF5] ring-1 ring-teal-700"
+                            : "border-stone-200 bg-white hover:border-teal-600 hover:bg-[#ECFDF5]"
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <span className="font-semibold text-stone-900">
+                            {ROLE_LABELS[acc.role] ?? acc.role}
+                          </span>
+                          <span className="ml-1.5 text-stone-600">· {acc.fullName}</span>
+                          {acc.department && (
+                            <div className="truncate text-[10px] text-stone-500">
+                              {acc.department}
+                            </div>
+                          )}
+                        </div>
+                        <span className="ml-2 inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-teal-800">
+                          <Phone className="h-3 w-3" />
+                          {acc.phone}
                         </span>
-                        <span className="ml-1.5 text-stone-500">· {acc.fullName}</span>
-                      </div>
-                      <span className="ml-2 inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-teal-800">
-                        <Phone className="h-3 w-3" />
-                        {acc.phone}
-                      </span>
-                    </button>
-                  ))}
+                      </button>
+                    );
+                  })}
               </div>
             )}
           </div>
