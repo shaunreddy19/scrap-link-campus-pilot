@@ -94,14 +94,22 @@ export function CollectorInstallPrompt() {
               </div>
             </div>
 
-            <button
-              type="button"
-              onClick={handleInstallClick}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Add to Home Screen
-            </button>
+            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+              <a
+                href="https://github.com/shaunreddy19/scrap-link-campus-pilot/releases/download/collector-apk/scrap-link-collector.apk"
+                className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Download APK
+              </a>
+              <button
+                type="button"
+                onClick={handleInstallClick}
+                className="inline-flex items-center gap-1.5 rounded-md border border-teal-700 bg-white px-2.5 py-2 text-xs font-semibold text-teal-800 hover:bg-teal-50"
+              >
+                Add to Home Screen
+              </button>
+            </div>
           </div>
 
           {showInstructions && (

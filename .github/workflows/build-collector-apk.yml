@@ -1,0 +1,64 @@
+name: Build SCRAP-LINK Collector Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "android-collector/**"
+      - ".github/workflows/build-collector-apk.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Generate release keystore
+        working-directory: android-collector/app
+        run: |
+          keytool -genkeypair -v \
+            -keystore release.keystore \
+            -alias scraplink \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass scraplink2026 \
+            -keypass scraplink2026 \
+            -dname "CN=SCRAP-LINK Collector, OU=Campus Operations, O=SCRAP-LINK, L=Guwahati, ST=Assam, C=IN"
+
+      - name: Build signed release APK
+        working-directory: android-collector
+        run: gradle assembleRelease
+
+      - name: Prepare APK artifact
+        run: |
+          cp android-collector/app/build/outputs/apk/release/app-release.apk scrap-link-collector.apk
+          ls -lh scrap-link-collector.apk
+
+      - name: Publish direct APK download on GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view collector-apk >/dev/null 2>&1; then
+            gh release upload collector-apk scrap-link-collector.apk --clobber
+          else
+            gh release create collector-apk scrap-link-collector.apk \
+              --title "SCRAP-LINK Collector Android App (APK)" \
+              --notes "Direct Android APK download for SCRAP-LINK Collector (wraps https://scrap-link-five.vercel.app/collector)."
+          fi
