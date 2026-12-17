@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getCurrentSessionUser } from "@/lib/auth";
+import { apiError, getCurrentSessionUser } from "@/lib/auth";
 import { query } from "@/lib/db";
 
 export type CalendarDayState = "scheduled" | "no_service" | "skipped" | "completed";
@@ -36,12 +36,15 @@ function getTodayIST(): string {
  */
 export async function GET(request: Request) {
   const user = await getCurrentSessionUser(request);
+  if (!user) {
+    return apiError(401, "UNAUTHORIZED", "Sign in required to view your collection calendar.");
+  }
   const { searchParams } = new URL(request.url);
   const requestedLoc = searchParams.get("locationId");
   const requestedMonth = searchParams.get("month");
 
-  const campusId = user?.campusId ?? "campus-git-guwahati";
-  const locationId = requestedLoc || user?.serviceLocationId || "loc-hostel-brahmaputra";
+  const campusId = user.campusId;
+  const locationId = requestedLoc || user.serviceLocationId || "loc-hostel-brahmaputra";
 
   const todayIST = getTodayIST();
   const [defaultYear, defaultMonth] = todayIST.split("-").map(Number);

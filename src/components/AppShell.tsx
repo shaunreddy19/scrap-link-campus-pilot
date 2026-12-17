@@ -150,8 +150,8 @@ const ROLE_NAV: Record<Role, NavItem[]> = {
     {
       label: "Service Home",
       shortLabel: "Home",
-      href: "/",
-      matchPath: "/",
+      href: "/dashboard",
+      matchPath: "/dashboard",
       icon: <LayoutDashboard className="h-4 w-4" />,
     },
     {
@@ -306,7 +306,7 @@ export function AppShell({
   async function handleLogout() {
     setSigningOut(true);
     await apiFetch("/api/auth/logout", { method: "POST" });
-    router.push("/#sign-in");
+    router.push("/signin");
     router.refresh();
   }
 
@@ -348,7 +348,7 @@ export function AppShell({
             Sign in with your SCRAP-LINK account to open this workspace.
           </p>
           <Link
-            href="/#sign-in"
+            href="/signin"
             className="mt-5 inline-flex items-center justify-center rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
           >
             Go to Sign In
@@ -508,6 +508,15 @@ export function AppShell({
               );
             })}
           </nav>
+
+          <div className="mt-4 border-t border-stone-200 pt-3">
+            <Link
+              href="/about"
+              className="flex items-center gap-2.5 rounded-md px-2.5 py-2 text-xs font-medium text-stone-600 transition hover:bg-stone-100 hover:text-stone-900"
+            >
+              About SCRAP-LINK
+            </Link>
+          </div>
         </div>
 
         {/* Account Menu at bottom of sidebar */}

@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
-import { isDemoModeEnabled } from "@/lib/auth";
+import { apiError, getCurrentSessionUser, isDemoModeEnabled } from "@/lib/auth";
 import { query } from "@/lib/db";
 
 /**
  * GET /api/public/dashboard
- * Privacy-safe public/demo feed for the SCRAP-LINK Service Dashboard homepage:
- * campus locations, smart bins, simulated/live vehicle positions, and (in Demo Mode only)
- * seeded phone numbers for the Demo OTP sign-in flow.
+ * Authenticated service dashboard feed (smart bins, simulated/live vehicle positions,
+ * and campus locations). Protected on the server so signed-out visitors cannot read dashboard data.
  */
-export async function GET() {
-  const campusId = "campus-git-guwahati";
+export async function GET(request: Request) {
+  const user = await getCurrentSessionUser(request);
+  if (!user) {
+    return apiError(401, "UNAUTHORIZED", "Sign in required to view the service dashboard.");
+  }
+
+  const campusId = user.campusId;
 
   const [locRes, binRes, vehRes] = await Promise.all([
     query<{

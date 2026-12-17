@@ -31,7 +31,7 @@ export function PublicHeader({
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
-          <Link href="/" className={navLinkClass(pathname === "/")}>
+          <Link href="/dashboard" className={navLinkClass(pathname === "/dashboard")}>
             Service Dashboard
           </Link>
           <Link href="/about" className={navLinkClass(pathname === "/about")}>
@@ -69,7 +69,7 @@ export function PublicHeader({
           )}
           {rightAction ?? (
             <Link
-              href="/#sign-in"
+              href="/signin"
               className="rounded-md bg-teal-700 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-teal-800"
             >
               Sign In

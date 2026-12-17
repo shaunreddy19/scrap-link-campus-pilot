@@ -10,6 +10,7 @@ export async function GET(request: Request) {
     id: string;
     email: string;
     fullName: string;
+    phone: string | null;
     role: string;
     department: string | null;
   }> = [];
@@ -19,10 +20,11 @@ export async function GET(request: Request) {
       id: string;
       email: string;
       full_name: string;
+      phone: string | null;
       role: string;
       department: string | null;
     }>(
-      `SELECT u.id, u.email, u.full_name, m.role, m.department
+      `SELECT u.id, u.email, u.full_name, u.phone, m.role, m.department
        FROM users u
        JOIN campus_memberships m ON m.user_id = u.id
        WHERE u.is_demo = TRUE
@@ -38,6 +40,7 @@ export async function GET(request: Request) {
       id: r.id,
       email: r.email,
       fullName: r.full_name,
+      phone: r.phone,
       role: r.role,
       department: r.department,
     }));

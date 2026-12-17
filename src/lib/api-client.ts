@@ -46,19 +46,39 @@ export async function apiFetch<T>(
   }
 }
 
-export function roleHomePath(role: string): string {
+export function roleHomePath(role: string, aiSegregationAccess?: boolean): string {
   switch (role) {
     case "requester":
-      return "/requester";
+      return "/dashboard";
     case "operator":
       return "/operator";
     case "collector":
       return "/collector";
     case "sorting_staff":
-      return "/sorting";
+      return aiSegregationAccess ? "/ai-segregation" : "/sorting";
     case "buyer":
       return "/buyer";
     default:
-      return "/";
+      return "/signin";
   }
+}
+
+export function canUserAccessPath(
+  user: { role: string; aiSegregationAccess?: boolean },
+  rawPath: string | null | undefined
+): boolean {
+  if (!rawPath || !rawPath.startsWith("/") || rawPath.startsWith("//")) return false;
+  const pathname = rawPath.split("?")[0];
+  if (pathname === "/about" || pathname === "/roadmap") return true;
+  if (pathname === "/dashboard") return user.role === "requester" || user.role === "operator";
+  if (pathname.startsWith("/requester")) return user.role === "requester" || user.role === "operator";
+  if (pathname.startsWith("/operator")) return user.role === "operator";
+  if (pathname.startsWith("/collector")) return user.role === "collector" || user.role === "operator";
+  if (pathname.startsWith("/sorting")) return user.role === "sorting_staff" || user.role === "operator";
+  if (pathname.startsWith("/ai-segregation")) {
+    return user.role === "operator" || Boolean(user.aiSegregationAccess);
+  }
+  if (pathname.startsWith("/buyer")) return user.role === "buyer" || user.role === "operator";
+  if (pathname.startsWith("/handovers")) return user.role === "buyer" || user.role === "operator";
+  return false;
 }
