@@ -1,233 +1,133 @@
-"use client";
-
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { PublicHeader } from "@/components/PublicHeader";
 
 const WORKFLOW_STEPS = [
   {
     num: "1",
-    title: "Request or detect",
+    title: "Request or detect a pickup",
     detail:
-      "Residents schedule a scrap or e-waste pickup from the calendar, or a smart bin triggers an automatic pickup at 20 kg.",
+      "Residents schedule a pickup from their collection calendar, or a campus smart bin automatically triggers a job at its weight threshold.",
   },
   {
     num: "2",
-    title: "Collect",
+    title: "Collect the waste",
     detail:
-      "An assigned collector navigates via Google Maps to the bin or residence and records the measured weight.",
+      "Assigned collectors follow tracked campus routes, record measured collection weights, and keep residents and operators updated.",
   },
   {
     num: "3",
-    title: "Verify material",
+    title: "Verify the material",
     detail:
-      "Authorised intake staff review the smart-bin scan, confirm a clean batch or separate mixed packaging, and log contamination.",
+      "Authorised intake staff review smart-bin scans, confirm single-stream batches or separate mixed materials, and log contamination.",
   },
   {
     num: "4",
-    title: "Hand over",
+    title: "Confirm delivery to a recovery partner",
     detail:
-      "Qualified recyclers or bioenergy processors accept the batch and both sides confirm final weight in the digital ledger.",
-  },
-];
-
-const ROADMAP_SUMMARY = [
-  {
-    period: "2026–2027",
-    title: "Campus Collection & Dry-Waste Recovery",
-    detail:
-      "Smart bins, GPS-tracked pickups, resident calendar & skip workflow, and AI-assisted sorting for PET, cardboard, and electronics.",
-  },
-  {
-    period: "2027–2028",
-    title: "Food-Waste Collection & Biogas (GOBARdhan)",
-    detail:
-      "Source-separated wet food waste routed exclusively to CBG & bioenergy processors with quality checks and confirmed handovers.",
-  },
-  {
-    period: "2028 Onward",
-    title: "Readiness for Modular Waste-to-Power",
-    detail:
-      "Configurable feedstock criteria to support emerging wet-organic conversion systems, subject to feedstock testing and pilot results.",
+      "Qualified recyclers, refurbishers, or biogas processors accept eligible batches and both sides confirm final weight at handover.",
   },
 ];
 
 export default function AboutPage() {
-  const [pilotRequested, setPilotRequested] = useState(false);
-
   return (
     <div className="min-h-screen bg-[#F8F7F4] text-stone-900">
-      <PublicHeader />
-
-      {/* Hero */}
-      <section className="border-b border-stone-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
-          <div className="max-w-3xl">
-            <p className="text-xs font-semibold uppercase tracking-wider text-teal-800">
-              About SCRAP-LINK · IIIT Guwahati Campus Pilot
-            </p>
-            <h1 className="mt-2.5 text-3xl font-semibold tracking-tight text-stone-900 sm:text-4xl">
-              Waste collection and recovery for campuses and cities.
-            </h1>
-            <p className="mt-4 text-base leading-relaxed text-stone-600">
-              SCRAP-LINK coordinates doorstep collection schedules, smart-bin alerts, vehicle
-              tracking, AI-assisted segregation, and verified recycler or bioenergy handovers with
-              an auditable digital record at every step.
-            </p>
-
-            <div className="mt-6 inline-flex flex-wrap items-center gap-2 rounded-lg border border-stone-200 bg-[#F8F7F4] px-3.5 py-2.5 text-xs font-medium text-stone-800">
-              <span>Request or detect</span>
-              <span className="text-stone-400" aria-hidden="true">→</span>
-              <span>Collect</span>
-              <span className="text-stone-400" aria-hidden="true">→</span>
-              <span>Verify material</span>
-              <span className="text-stone-400" aria-hidden="true">→</span>
-              <span className="font-semibold text-teal-800">Hand over</span>
-            </div>
-
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link
-                href="/"
-                className="inline-flex items-center gap-2 rounded-md bg-teal-700 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-teal-800"
-              >
-                Open Service Dashboard
-                <ArrowRight className="h-4 w-4" />
-              </Link>
-              <Link
-                href="/roadmap"
-                className="inline-flex items-center gap-2 rounded-md border border-stone-300 bg-white px-5 py-2.5 text-sm font-medium text-stone-800 transition hover:bg-stone-50"
-              >
-                Read Bioenergy Roadmap
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* How It Works */}
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <h2 className="text-lg font-semibold text-stone-900">How SCRAP-LINK works</h2>
-        <p className="mt-1 text-sm text-stone-600">
-          Resident bookings, scheduled doorstep collections, and smart-bin triggers all run on the same operational workflow.
-        </p>
-
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {WORKFLOW_STEPS.map((s) => (
-            <div key={s.num} className="rounded-lg border border-stone-200 bg-white p-5">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#ECFDF5] text-xs font-semibold text-teal-800 tabular-nums">
-                {s.num}
-              </span>
-              <h3 className="mt-3 text-sm font-semibold text-stone-900">{s.title}</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-stone-600">{s.detail}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Pilot Stats & Targets */}
-      <section className="border-y border-stone-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-          <div className="grid gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <h2 className="text-lg font-semibold text-stone-900">Pilot metrics &amp; verification standards</h2>
-              <p className="mt-1 text-sm text-stone-600">
-                Pilot targets and simulated data are clearly separated from verified measurements in the Impact dashboard.
-              </p>
-
-              <div className="mt-5 overflow-x-auto rounded-lg border border-stone-200">
-                <table className="min-w-full divide-y divide-stone-200 text-left text-xs">
-                  <thead className="bg-[#F8F7F4] font-semibold text-stone-700">
-                    <tr>
-                      <th className="px-4 py-2.5">Operational metric</th>
-                      <th className="px-4 py-2.5">Pilot target</th>
-                      <th className="px-4 py-2.5">Verification basis</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-stone-200 bg-white text-stone-700">
-                    <tr>
-                      <td className="px-4 py-3 font-medium text-stone-900">AI-assisted batch purity</td>
-                      <td className="px-4 py-3 tabular-nums">&lt; 5% contamination</td>
-                      <td className="px-4 py-3">Measured inspection weight vs contaminant weight</td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 font-medium text-stone-900">Unnecessary collection trips</td>
-                      <td className="px-4 py-3 tabular-nums">20–25% reduction</td>
-                      <td className="px-4 py-3">Compared against saved fixed-route baseline</td>
-                    </tr>
-                    <tr>
-                      <td className="px-4 py-3 font-medium text-stone-900">Verified material diversion</td>
-                      <td className="px-4 py-3">Audited per batch</td>
-                      <td className="px-4 py-3">Counted only on dual-confirmed processor handover</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <div className="rounded-lg border border-stone-200 bg-[#F8F7F4] p-5">
-                <h3 className="text-sm font-semibold text-stone-900">Start a campus or municipal pilot</h3>
-                <p className="mt-1 text-xs leading-relaxed text-stone-600">
-                  Explore the working Service Dashboard right now with demo phone login, or note your institution for a guided rollout.
-                </p>
-
-                {pilotRequested ? (
-                  <div className="mt-4 flex items-start gap-2 rounded-md border border-teal-200 bg-[#ECFDF5] p-3 text-xs text-teal-900">
-                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-teal-700" />
-                    <span>
-                      Pilot interest noted for this demo session. Open the Service Dashboard to test the live resident, collector, and operator screens.
-                    </span>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setPilotRequested(true)}
-                    className="mt-4 w-full rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
-                  >
-                    Request a pilot walkthrough
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Future Roadmap Summary */}
-      <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-semibold text-stone-900">Future roadmap &amp; bioenergy</h2>
-            <p className="mt-1 text-sm text-stone-600">
-              Expanding from campus dry-waste recovery to source-separated food waste and bioenergy processing.
-            </p>
-          </div>
+      <PublicHeader
+        rightAction={
           <Link
-            href="/roadmap"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-teal-800 hover:underline"
+            href="/signin"
+            className="inline-flex items-center gap-1 rounded-md border border-teal-700 bg-white px-2.5 py-1.5 text-xs font-medium text-teal-800 hover:bg-[#ECFDF5] sm:text-sm"
           >
-            Full Bioenergy Roadmap
-            <ArrowRight className="h-4 w-4" />
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to Sign In
           </Link>
-        </div>
+        }
+      />
 
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
-          {ROADMAP_SUMMARY.map((phase) => (
-            <div key={phase.period} className="rounded-lg border border-stone-200 bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wide text-teal-800 tabular-nums">
-                {phase.period}
-              </p>
-              <h3 className="mt-1.5 text-sm font-semibold text-stone-900">{phase.title}</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-stone-600">{phase.detail}</p>
+      <main className="mx-auto max-w-5xl space-y-8 px-4 py-10 sm:px-6">
+        {/* Introduction */}
+        <section className="rounded-lg border border-stone-200 bg-white p-6 sm:p-8">
+          <p className="text-xs font-semibold uppercase tracking-wider text-teal-800">
+            SCRAP-LINK Overview
+          </p>
+          <h1 className="mt-2 text-2xl font-semibold tracking-tight text-stone-900 sm:text-3xl">
+            About SCRAP-LINK
+          </h1>
+          <p className="mt-4 max-w-3xl text-sm leading-relaxed text-stone-700 sm:text-base">
+            SCRAP-LINK helps campuses, communities, and waste-management operators coordinate
+            pickups, track collection vehicles and smart bins, and send recovered materials to
+            suitable recyclers, refurbishers, or biogas processors. Each batch can be traced from
+            collection through verification and confirmed handover.
+          </p>
+
+          {/* Four-Step Workflow */}
+          <div className="mt-7">
+            <h2 className="text-sm font-semibold text-stone-900">How the workflow operates</h2>
+            <p className="mt-1 text-xs text-stone-600">
+              Request or detect a pickup → Collect the waste → Verify the material → Confirm delivery to a recovery partner.
+            </p>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {WORKFLOW_STEPS.map((step) => (
+                <div
+                  key={step.num}
+                  className="rounded-md border border-stone-200 bg-[#F8F7F4] p-4"
+                >
+                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-[#ECFDF5] text-xs font-semibold text-teal-800 tabular-nums">
+                    {step.num}
+                  </span>
+                  <h3 className="mt-2.5 text-sm font-semibold text-stone-900">{step.title}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-stone-600">{step.detail}</p>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+          </div>
+        </section>
 
-      <footer className="border-t border-stone-200 bg-white py-6 text-center text-xs text-stone-500">
-        SCRAP-LINK Campus &amp; Municipal Waste Recovery Operations · Units in INR, kg, and IST
-      </footer>
+        {/* IIIT Guwahati Campus Demo & Bioenergy Roadmap */}
+        <section className="rounded-lg border border-stone-200 bg-white p-6 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-semibold text-stone-900">
+              IIIT Guwahati Campus Demo
+            </h2>
+            <span className="rounded-md border border-orange-200 bg-[#FFF7ED] px-2.5 py-0.5 text-[11px] font-medium text-[#9A3412]">
+              Pilot Demo · Simulated Telemetry
+            </span>
+          </div>
+          <p className="mt-2.5 text-sm leading-relaxed text-stone-600">
+            The current pilot demonstrates doorstep collection calendars, smart-bin weight and scan
+            triggers, simulated GPS vehicle tracking around IIIT Guwahati (Bongora, Assam),
+            AI-assisted intake verification, and dual-confirmed handovers. Smart-bin readings,
+            vehicle routes, demo credits, and pilot targets (&lt; 5% contamination for AI-assisted
+            batches; 20–25% fewer unnecessary trips against a fixed-route baseline) are clearly
+            labelled as simulated or planned targets until live field hardware and payout providers
+            are connected.
+          </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <Link
+              href="/roadmap"
+              className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800"
+            >
+              View Bioenergy Roadmap (Planned Integration)
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+            <Link
+              href="/about-us"
+              className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-4 py-2 text-sm font-medium text-stone-800 hover:bg-stone-50"
+            >
+              Meet the Team
+            </Link>
+            <Link
+              href="/signin"
+              className="inline-flex items-center gap-1.5 rounded-md border border-teal-700 bg-white px-4 py-2 text-sm font-medium text-teal-800 hover:bg-[#ECFDF5]"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Back to Sign In
+            </Link>
+          </div>
+        </section>
+      </main>
     </div>
   );
 }

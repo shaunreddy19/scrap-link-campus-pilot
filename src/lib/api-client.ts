@@ -69,7 +69,7 @@ export function canUserAccessPath(
 ): boolean {
   if (!rawPath || !rawPath.startsWith("/") || rawPath.startsWith("//")) return false;
   const pathname = rawPath.split("?")[0];
-  if (pathname === "/about" || pathname === "/roadmap") return true;
+  if (pathname === "/about" || pathname === "/about-us" || pathname === "/roadmap") return true;
   if (pathname === "/dashboard") return user.role === "requester" || user.role === "operator";
   if (pathname.startsWith("/requester")) return user.role === "requester" || user.role === "operator";
   if (pathname.startsWith("/operator")) return user.role === "operator";

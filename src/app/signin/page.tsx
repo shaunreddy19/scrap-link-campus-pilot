@@ -3,6 +3,7 @@
 import React, { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ChevronDown, ChevronUp, Phone } from "lucide-react";
+import { PublicHeader } from "@/components/PublicHeader";
 import { ScrapLinkLogo } from "@/components/ScrapLinkLogo";
 import { apiFetch, canUserAccessPath, roleHomePath } from "@/lib/api-client";
 import type { SessionUser } from "@/lib/contracts";
@@ -150,8 +151,10 @@ function SignInContent() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8F7F4] px-4 py-10 text-stone-900">
-      <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-7 shadow-sm">
+    <div className="flex min-h-screen flex-col bg-[#F8F7F4] text-stone-900">
+      <PublicHeader />
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-10">
+        <div className="w-full max-w-md rounded-lg border border-stone-200 bg-white p-7 shadow-sm">
         {/* Logo */}
         <div className="flex flex-col items-center text-center">
           <ScrapLinkLogo size={40} />
@@ -350,7 +353,8 @@ function SignInContent() {
             )}
           </div>
         )}
-      </div>
+        </div>
+      </main>
     </div>
   );
 }
