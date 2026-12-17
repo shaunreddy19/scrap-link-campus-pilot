@@ -28,7 +28,7 @@ export function PublicHeader({
 
         <nav className="flex items-center gap-1 sm:gap-2" aria-label="Public navigation">
           <Link href="/about" className={navLinkClass(pathname === "/about")}>
-            About
+            About SCRAP-LINK
           </Link>
           <Link href="/about-us" className={navLinkClass(pathname === "/about-us")}>
             About Us
