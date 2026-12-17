@@ -101,23 +101,37 @@ export async function GET(request: Request) {
     }
   }
 
-  // Fetch completed or skipped pickups at this location
+  // Fetch scheduled, completed, or skipped pickups at this location (shared with operator calendar)
   const completedMap = new Map<string, string>();
   const pickupSkipMap = new Map<string, string>();
+  const scheduledPickupMap = new Map<string, { id: string; slot: string; wasteType: string }>();
   const pickupsRes = await query<{
     id: string;
     status: string;
-    day_str: string;
+    preferred_slot: string;
+    waste_type: string;
+    day_str: string | null;
   }>(
-    `SELECT id, status,
+    `SELECT id, status, preferred_slot, waste_type,
             TO_CHAR(COALESCE(scheduled_date, (created_at AT TIME ZONE 'Asia/Kolkata')::date), 'YYYY-MM-DD') AS day_str
      FROM pickups
-     WHERE campus_id = $1 AND location_id = $2 AND status IN ('collected', 'skipped')`,
+     WHERE campus_id = $1
+       AND location_id = $2
+       AND status IN ('requested', 'assigned', 'en_route', 'collected', 'skipped')
+     ORDER BY updated_at DESC`,
     [campusId, location.id]
   );
   for (const p of pickupsRes.rows) {
+    if (!p.day_str) continue;
     if (p.status === "collected") completedMap.set(p.day_str, p.id);
-    if (p.status === "skipped") pickupSkipMap.set(p.day_str, p.id);
+    else if (p.status === "skipped") pickupSkipMap.set(p.day_str, p.id);
+    else if (!scheduledPickupMap.has(p.day_str)) {
+      scheduledPickupMap.set(p.day_str, {
+        id: p.id,
+        slot: p.preferred_slot,
+        wasteType: p.waste_type,
+      });
+    }
   }
 
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
@@ -127,6 +141,7 @@ export async function GET(request: Request) {
     const dateStr = formatDateISO(year, monthIndex, d);
     const dow = new Date(Date.UTC(year, monthIndex, d)).getUTCDay();
     const rule = schedByDow.get(dow);
+    const booked = scheduledPickupMap.get(dateStr);
 
     let state: CalendarDayState = "no_service";
     let skipReason: string | null = null;
@@ -139,20 +154,29 @@ export async function GET(request: Request) {
       state = "skipped";
       skipReason = skipMap.get(dateStr) ?? "Skipped by resident";
       pickupId = pickupSkipMap.get(dateStr) ?? null;
+    } else if (booked) {
+      state = "scheduled";
+      pickupId = booked.id;
     } else if (rule) {
       state = "scheduled";
     }
+
+    const effectiveWindow = booked?.slot ?? rule?.timeWindow ?? null;
+    const effectiveStream = booked
+      ? `${booked.wasteType} pickup${rule ? ` + ${rule.wasteStream}` : ""}`
+      : rule?.wasteStream ?? null;
 
     days.push({
       date: dateStr,
       dayOfMonth: d,
       dayOfWeek: dow,
       state,
-      timeWindow: rule?.timeWindow ?? null,
-      displayWindow: rule
-        ? rule.timeWindow || "Time to be confirmed."
-        : "No collection scheduled",
-      wasteStream: rule?.wasteStream ?? null,
+      timeWindow: effectiveWindow,
+      displayWindow:
+        state === "no_service"
+          ? "No collection scheduled"
+          : effectiveWindow || "Time to be confirmed.",
+      wasteStream: effectiveStream,
       skipReason,
       pickupId,
     });

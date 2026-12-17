@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  CalendarDays,
   CheckCircle2,
   ChevronDown,
   ClipboardCheck,
@@ -56,6 +57,14 @@ const ROLE_NAV: Record<Role, NavItem[]> = {
       matchPath: "/operator",
       matchParam: { key: "tab", value: "pickups" },
       icon: <ClipboardList className="h-4 w-4" />,
+    },
+    {
+      label: "Calendar",
+      shortLabel: "Calendar",
+      href: "/operator?tab=calendar",
+      matchPath: "/operator",
+      matchParam: { key: "tab", value: "calendar" },
+      icon: <CalendarDays className="h-4 w-4" />,
     },
     {
       label: "Smart Bins",

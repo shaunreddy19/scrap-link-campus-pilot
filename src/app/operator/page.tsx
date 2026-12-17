@@ -22,6 +22,7 @@ import {
 import { AppShell } from "@/components/AppShell";
 import { GoogleCampusMap } from "@/components/GoogleCampusMap";
 import { ImpactKpiDashboard } from "@/components/ImpactKpiDashboard";
+import { OperatorCalendarPanel } from "@/components/OperatorCalendarPanel";
 import { OrganicsDemoPanel } from "@/components/OrganicsDemoPanel";
 import { SmartBinPanel } from "@/components/SmartBinPanel";
 import { SimulatedBadge, StatusBadge } from "@/components/StatusBadge";
@@ -84,7 +85,7 @@ function OperatorContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlTab = searchParams.get("tab");
-  const validTabs = ["overview", "pickups", "smartbins", "organics", "impact", "tracking", "recovery", "handovers"] as const;
+  const validTabs = ["overview", "pickups", "calendar", "smartbins", "organics", "impact", "tracking", "recovery", "handovers"] as const;
   type OperatorTab = (typeof validTabs)[number];
 
   const [tab, setTab] = useState<OperatorTab>(
@@ -426,6 +427,7 @@ function OperatorContent() {
             [
               { id: "overview", label: "Overview" },
               { id: "pickups", label: "Pickups" },
+              { id: "calendar", label: "Calendar" },
               { id: "smartbins", label: "Smart Bins" },
               { id: "tracking", label: "Fleet Map" },
               { id: "recovery", label: "Batches" },
@@ -494,7 +496,9 @@ function OperatorContent() {
         <div className="rounded-lg border border-stone-200 bg-white p-8 text-center text-sm text-stone-500">
           Loading campus operations…
         </div>
-      ) : tab === "overview" ? null : tab === "pickups" ? (
+      ) : tab === "overview" ? null : tab === "calendar" ? (
+        <OperatorCalendarPanel onDataChanged={loadAll} />
+      ) : tab === "pickups" ? (
         <div className="space-y-4">
           {/* Filters */}
           <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
