@@ -143,6 +143,7 @@ function CollectorTripContent() {
   const [pausedNotice, setPausedNotice] = useState(false);
   const [routeData, setRouteData] = useState<ComputedRouteResponse | null>(null);
   const [routeLoading, setRouteLoading] = useState(false);
+  const [routeError, setRouteError] = useState<string | null>(null);
   const [recenterSignal, setRecenterSignal] = useState(0);
 
   // Demo animation controls (default 20 km/h, normal 1x speed, optional Fast-forward)
@@ -174,6 +175,7 @@ function CollectorTripContent() {
   const fetchRoute = useCallback(
     async (origin: LatLngPoint, isSimulated: boolean) => {
       setRouteLoading(true);
+      setRouteError(null);
       const res = await apiFetch<ComputedRouteResponse>("/api/routes/compute", {
         method: "POST",
         body: JSON.stringify({
@@ -186,9 +188,13 @@ function CollectorTripContent() {
       setRouteLoading(false);
       if (res.ok && res.data) {
         setRouteData(res.data);
+        setRouteError(null);
         lastRoutedPosRef.current = origin;
         return res.data;
       }
+      setRouteError(
+        res.error || "Directions could not be calculated right now. Destination pin remains visible."
+      );
       return null;
     },
     [pickupId]
@@ -541,16 +547,30 @@ function CollectorTripContent() {
 
   if (!pickup) return null;
 
-  const destLat = pickup.destinationLat ?? pickup.locationLatitude ?? 26.08042;
-  const destLng = pickup.destinationLng ?? pickup.locationLongitude ?? 91.56098;
+  const rawDestLat = pickup.destinationLat ?? pickup.locationLatitude;
+  const rawDestLng = pickup.destinationLng ?? pickup.locationLongitude;
+  const hasValidDestination =
+    typeof rawDestLat === "number" &&
+    typeof rawDestLng === "number" &&
+    Number.isFinite(rawDestLat) &&
+    Number.isFinite(rawDestLng) &&
+    Math.abs(rawDestLat) <= 90 &&
+    Math.abs(rawDestLng) <= 180 &&
+    !(rawDestLat === 0 && rawDestLng === 0);
+
+  const destLat = hasValidDestination ? rawDestLat : null;
+  const destLng = hasValidDestination ? rawDestLng : null;
   const originLat = pickup.collectorDemoStart?.lat ?? DEFAULT_GUWAHATI_START.lat;
   const originLng = pickup.collectorDemoStart?.lng ?? DEFAULT_GUWAHATI_START.lng;
 
   // In Demo Mode, pass explicit Guwahati origin AND destination so Google Maps opens a Guwahati directions preview even from Hyderabad!
-  const googleMapsDirUrl =
-    tripMode === "demo"
+  const googleMapsDirUrl = hasValidDestination
+    ? tripMode === "demo"
       ? `https://www.google.com/maps/dir/?api=1&origin=${originLat},${originLng}&destination=${destLat},${destLng}&travelmode=driving`
-      : `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=driving`;
+      : `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}&travelmode=driving`
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+        `${pickup.locationName}, ${pickup.locationAddress}`
+      )}`;
 
   const isActiveTrip = pickup.status === "en_route" || pickup.status === "assigned";
   const remainingMeters = Math.max(0, routeTotalMeters - demoProgressM);
@@ -761,25 +781,79 @@ function CollectorTripContent() {
         </div>
       )}
 
-      {/* Interactive IIIT Guwahati Map */}
-      <GoogleCampusMap
-        mode="trip"
-        collectorPosition={collectorPos}
-        collectorLabel={
-          tripMode === "demo" ? "Simulated collector location" : "Live collector GPS"
-        }
-        destination={{
-          lat: destLat,
-          lng: destLng,
-          name: pickup.locationName,
-          address: pickup.locationAddress,
-          binCode: pickup.sourceBinCode,
-          accessInstructions: pickup.accessInstructions,
-        }}
-        routePath={routeData?.path ?? []}
-        recenterSignal={recenterSignal}
-        heightClass="h-[300px] sm:h-[360px]"
-      />
+      {/* Distinct Directions Error Banner (keeps destination visible + Retry + Open in Google Maps) */}
+      {routeError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-orange-300 bg-[#FFF7ED] p-4 space-y-2 text-xs text-orange-950"
+        >
+          <p className="font-bold">Directions request failed: {routeError}</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                void fetchRoute(
+                  collectorPos ?? { lat: originLat, lng: originLng },
+                  tripMode === "demo"
+                )
+              }
+              className="inline-flex items-center gap-1 rounded-md bg-teal-700 px-3 py-1.5 font-semibold text-white hover:bg-teal-800"
+            >
+              <RefreshCw className="h-3.5 w-3.5" /> Retry Directions
+            </button>
+            <a
+              href={googleMapsDirUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-md border border-stone-300 bg-white px-3 py-1.5 font-semibold text-stone-800 hover:bg-stone-50"
+            >
+              Open in Google Maps <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+          </div>
+        </div>
+      )}
+
+      {/* Interactive IIIT Guwahati Map OR Missing Coordinates Alert */}
+      {!hasValidDestination ? (
+        <div
+          role="alert"
+          className="rounded-xl border border-rose-300 bg-rose-50 p-5 space-y-2 text-sm text-rose-950"
+        >
+          <p className="font-bold">Pickup location needs a map pin</p>
+          <p className="text-xs text-rose-900">
+            This pickup ({pickup.locationName} — {pickup.locationAddress}) does not have saved
+            latitude/longitude coordinates yet. Ask the campus operator to update the location pin,
+            or search the address in Google Maps below.
+          </p>
+          <a
+            href={googleMapsDirUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-md bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-teal-800"
+          >
+            Open in Google Maps <ExternalLink className="h-3.5 w-3.5" />
+          </a>
+        </div>
+      ) : (
+        <GoogleCampusMap
+          mode="trip"
+          collectorPosition={collectorPos}
+          collectorLabel={
+            tripMode === "demo" ? "Simulated collector location" : "Live collector GPS"
+          }
+          destination={{
+            lat: destLat!,
+            lng: destLng!,
+            name: pickup.locationName,
+            address: pickup.locationAddress,
+            binCode: pickup.sourceBinCode,
+            accessInstructions: pickup.accessInstructions,
+          }}
+          routePath={routeData?.path ?? []}
+          recenterSignal={recenterSignal}
+          heightClass="h-[300px] sm:h-[360px]"
+        />
+      )}
 
       {/* Distance, ETA & Open in Google Maps */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3">
@@ -853,7 +927,10 @@ function CollectorTripContent() {
           </h2>
         </div>
         <p className="text-xs text-slate-600">
-          {pickup.locationAddress} ({destLat.toFixed(5)}, {destLng.toFixed(5)})
+          {pickup.locationAddress}
+          {destLat !== null && destLng !== null
+            ? ` (${destLat.toFixed(5)}, ${destLng.toFixed(5)})`
+            : " (Map pin needed)"}
         </p>
         {pickup.accessInstructions && (
           <p className="rounded-lg bg-slate-50 p-2.5 text-xs text-slate-700">

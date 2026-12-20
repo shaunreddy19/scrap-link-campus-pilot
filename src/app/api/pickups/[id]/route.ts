@@ -61,8 +61,14 @@ export async function GET(
        p.id, p.campus_id, p.location_id,
        cl.name AS location_name, cl.location_type, cl.address AS location_address,
        cl.latitude AS location_latitude, cl.longitude AS location_longitude,
-       COALESCE(p.destination_lat, sb.latitude, cl.latitude)::text AS destination_lat,
-       COALESCE(p.destination_lng, sb.longitude, cl.longitude)::text AS destination_lng,
+       CASE WHEN p.source = 'smart_bin'
+         THEN COALESCE(sb.latitude, p.destination_lat, cl.latitude)
+         ELSE COALESCE(p.destination_lat, cl.latitude)
+       END::text AS destination_lat,
+       CASE WHEN p.source = 'smart_bin'
+         THEN COALESCE(sb.longitude, p.destination_lng, cl.longitude)
+         ELSE COALESCE(p.destination_lng, cl.longitude)
+       END::text AS destination_lng,
        cl.access_instructions,
        p.planned_distance_km, p.planned_duration_sec,
        p.demo_progress_m, p.demo_current_lat, p.demo_current_lng,

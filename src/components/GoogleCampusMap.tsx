@@ -47,6 +47,7 @@ declare global {
   interface Window {
     google?: GoogleMapsApi;
     __scrapLinkMapsPromise?: Promise<boolean>;
+    gm_authFailure?: () => void;
   }
 }
 
@@ -111,6 +112,7 @@ export function GoogleCampusMap({
   const lastRecenterRef = useRef(0);
 
   const [googleReady, setGoogleReady] = useState(false);
+  const [mapsLoadFailed, setMapsLoadFailed] = useState(false);
   const [selected, setSelected] = useState<SelectedItem>(null);
   const [localRecenter, setLocalRecenter] = useState(0);
   const [mapView, setMapView] = useState<MapViewType>("map");
@@ -139,11 +141,27 @@ export function GoogleCampusMap({
   useEffect(() => {
     if (!apiKey) return;
     let active = true;
+    const prevAuthFail = window.gm_authFailure;
+    window.gm_authFailure = () => {
+      if (active) {
+        setGoogleReady(false);
+        setMapsLoadFailed(true);
+      }
+      prevAuthFail?.();
+    };
     loadGoogleMapsScript(apiKey).then((ok) => {
-      if (active) setGoogleReady(ok);
+      if (!active) return;
+      if (ok) {
+        setGoogleReady(true);
+        setMapsLoadFailed(false);
+      } else {
+        setGoogleReady(false);
+        setMapsLoadFailed(true);
+      }
     });
     return () => {
       active = false;
+      window.gm_authFailure = prevAuthFail;
     };
   }, [apiKey]);
 
@@ -422,12 +440,43 @@ export function GoogleCampusMap({
         </div>
       </div>
 
+      {/* Distinct alert if Google Maps script or key/domain auth failed */}
+      {apiKey && mapsLoadFailed && (
+        <div
+          role="alert"
+          className="rounded-lg border border-orange-300 bg-[#FFF7ED] p-3 text-xs text-orange-950 space-y-1.5"
+        >
+          <p className="font-semibold">
+            Google Maps could not load on this domain or network.
+          </p>
+          <p className="text-orange-900">
+            Showing the campus fallback map so you can continue.
+            {destination?.address ? ` Destination: ${destination.name} — ${destination.address}.` : ""}
+          </p>
+          {destination && (
+            <a
+              href={`https://www.google.com/maps/dir/?api=1&destination=${destination.lat},${destination.lng}&travelmode=driving`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-teal-800 underline"
+            >
+              Open destination in Google Maps <ExternalLink className="h-3 w-3" />
+            </a>
+          )}
+        </div>
+      )}
+
       {/* Real Google Maps Container OR Fallback Interactive SVG Map */}
-      {apiKey && googleReady ? (
-        <div ref={mapContainerRef} className={`w-full rounded-lg border border-slate-200 ${heightClass}`} />
+      {apiKey && googleReady && !mapsLoadFailed ? (
+        <div
+          ref={mapContainerRef}
+          style={{ minHeight: 300 }}
+          className={`min-h-[300px] w-full rounded-lg border border-slate-200 ${heightClass}`}
+        />
       ) : (
         <div
-          className={`overflow-x-auto rounded-lg border ${
+          style={{ minHeight: 260 }}
+          className={`overflow-hidden rounded-lg border ${
             mapView === "satellite"
               ? "border-slate-700 bg-[#17281f]"
               : "border-emerald-900/15 bg-emerald-50/40"
@@ -435,7 +484,7 @@ export function GoogleCampusMap({
         >
           <svg
             viewBox={`0 0 ${svgW} ${svgH}`}
-            className="h-auto w-full min-w-[460px]"
+            className="h-auto min-h-[240px] w-full"
             role="img"
             aria-label={`IIIT Guwahati Bongora ${mapView} view with nearby airport approach road, smart bins, and collector positions`}
           >
